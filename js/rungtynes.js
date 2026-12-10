@@ -2,6 +2,7 @@ piestiNavigacija("rungtynes");
 
 const rungtyniuId = gautiParametra("id");
 let kiekDalyvaus = 1;
+let keiciamasKiekis = null;
 
 piestiPuslapi();
 
@@ -37,7 +38,7 @@ function piestiPuslapi() {
         <span>${a.adresas}, ${MIESTAI[a.miestas].pavadinimas}<br><span class="blankus">${formatuotiAtstuma(r.atstumas)} · ${laikasPesciomis(r.atstumas)}</span></span>
       </div>
       <div class="info-eilute"><span class="ikona">${svg("laikas")}</span>
-        <span>${formatuotiLaika(r.pradzia)} · ${r.trukmeMin} min.</span>
+        <span>${formatuotiLaika(r.pradzia)}–${pabaigosLaikas(r)} · ${r.trukmeMin} min.${r.vyksta ? `<br><strong class="liko-laiko">${pirmaDidzioji(likoLaikoTekstas(r))}</strong>` : ""}</span>
       </div>
       <div class="info-eilute"><span class="ikona">${svg("sluoksniai")}</span>
         <span>Danga: ${a.danga.toLowerCase()} · būklė: ${a.bukle.toLowerCase()}${a.apsvietimas ? " · apšviesta" : ""}</span>
@@ -168,10 +169,13 @@ function veiksmuSritis(r) {
   }
 
   if (r.manoKiekis > 0) {
+    if (keiciamasKiekis !== null) return kiekioKeitimoForma(r);
     const kiti = r.manoKiekis > 1 ? ` (Aš + ${r.manoKiekis - 1})` : "";
+    const galimaKeisti = r.laisvu > 0 || r.manoKiekis > 1;
     return `
       <div class="dalyvaujate-blokas">
         <div class="dalyvaujate">✓ Jūs dalyvaujate${kiti}</div>
+        ${galimaKeisti ? `<button class="mygtukas antrinis platus" onclick="pradetiKiekioKeitima()">Keisti dalyvių skaičių</button>` : ""}
         <button class="mygtukas pavojingas platus" onclick="atsaukti()">Atšaukti dalyvavimą</button>
         <p class="atsaukimo-taisykle">${
           r.vyksta || r.pradzia - Date.now() < 60 * 60000
@@ -186,20 +190,85 @@ function veiksmuSritis(r) {
   }
 
   if (kiekDalyvaus > r.laisvu) kiekDalyvaus = r.laisvu;
-  const draugu = kiekDalyvaus - 1;
+  const sutampa = manoSutampanciosRungtynes(r);
   return `
+    ${sutampa.length ? sutampanciuIspejimas(sutampa[0]) : ""}
     <div class="pasirinkimo-etikete">Kas dalyvaus? <span class="blankus">(laisvų vietų: ${r.laisvu})</span></div>
-    <div class="skaiciuokle">
-      <button onclick="keistiKieki(-1)" ${draugu === 0 ? "disabled" : ""} aria-label="Vienu draugu mažiau">−</button>
-      <div class="skaiciuokles-reiksme">
-        <strong>${draugu === 0 ? "Tik aš" : `Aš + ${draugu}`}</strong>
-        <span class="blankus">${draugu === 0 ? "Su draugais? Spauskite „+“" : `${zaidejuTekstas(kiekDalyvaus)} iš viso`}</span>
-      </div>
-      <button onclick="keistiKieki(1)" ${kiekDalyvaus >= r.laisvu ? "disabled" : ""} aria-label="Pridėti draugą">+</button>
-    </div>
+    ${skaiciuokleHtml(kiekDalyvaus, r.laisvu, "keistiKieki")}
     <button class="mygtukas platus" onclick="prisijungtiPrieRungtyniu()">
-      Prisijungti${kiekDalyvaus > 1 ? ` (${zaidejuTekstas(kiekDalyvaus)})` : ""}
+      ${sutampa.length ? "Vis tiek prisijungti" : "Prisijungti"}${kiekDalyvaus > 1 ? ` (${zaidejuTekstas(kiekDalyvaus)})` : ""}
     </button>`;
+}
+
+function dalyviuTekstas(kiekis) {
+  return kiekis === 1 ? "Tik aš" : `Aš + ${kiekis - 1}`;
+}
+
+function skaiciuokleHtml(kiekis, daugiausia, funkcija) {
+  return `
+    <div class="skaiciuokle">
+      <button onclick="${funkcija}(-1)" ${kiekis <= 1 ? "disabled" : ""} aria-label="Vienu draugu mažiau">−</button>
+      <div class="skaiciuokles-reiksme">
+        <strong>${dalyviuTekstas(kiekis)}</strong>
+        <span class="blankus">${kiekis === 1 ? "Su draugais? Spauskite „+“" : `${zaidejuTekstas(kiekis)} iš viso`}</span>
+      </div>
+      <button onclick="${funkcija}(1)" ${kiekis >= daugiausia ? "disabled" : ""} aria-label="Pridėti draugą">+</button>
+    </div>`;
+}
+
+function sutampanciuIspejimas(k) {
+  return `
+    <div class="ispejimas" role="alert">
+      <strong>Tuo metu jau dalyvaujate kitose rungtynėse</strong>
+      <span>${k.aikstele.pavadinimas} · ${formatuotiLaika(k.pradzia)}–${pabaigosLaikas(k)}</span>
+      <a href="rungtynes.html?id=${k.id}">Peržiūrėti tas rungtynes ›</a>
+    </div>`;
+}
+
+function kiekioKeitimoForma(r) {
+  const daugiausia = r.laisvu + r.manoKiekis;
+  const pasikeite = keiciamasKiekis !== r.manoKiekis;
+  return `
+    <div class="pasirinkimo-etikete">Keisti dalyvių skaičių <span class="blankus">(dabar: ${dalyviuTekstas(r.manoKiekis)}, laisvų vietų: ${r.laisvu})</span></div>
+    ${skaiciuokleHtml(keiciamasKiekis, daugiausia, "keistiKeiciamaKieki")}
+    <div class="kiekio-keitimo-mygtukai">
+      <button class="mygtukas antrinis" onclick="atsauktiKiekioKeitima()">Atšaukti</button>
+      <button class="mygtukas" onclick="issaugotiKieki()" ${pasikeite ? "" : "disabled"}>Išsaugoti${pasikeite ? ` (${zaidejuTekstas(keiciamasKiekis)})` : ""}</button>
+    </div>
+    <p class="atsaukimo-taisykle">Pakeitus draugų skaičių, jūsų patikimumas nesikeičia – jūs vis tiek dalyvaujate.</p>`;
+}
+
+function pradetiKiekioKeitima() {
+  keiciamasKiekis = gautiRungtynes(rungtyniuId).manoKiekis;
+  piestiPuslapi();
+}
+
+function keistiKeiciamaKieki(pokytis) {
+  const r = gautiRungtynes(rungtyniuId);
+  keiciamasKiekis = Math.min(r.laisvu + r.manoKiekis, Math.max(1, keiciamasKiekis + pokytis));
+  piestiPuslapi();
+}
+
+function atsauktiKiekioKeitima() {
+  keiciamasKiekis = null;
+  piestiPuslapi();
+}
+
+function issaugotiKieki() {
+  const buvo = kiekRegistruota(rungtyniuId) || gautiRungtynes(rungtyniuId).manoKiekis;
+  const bus = keiciamasKiekis;
+  registruotisRungtynems(rungtyniuId, bus);
+  keiciamasKiekis = null;
+  piestiPuslapi();
+  rodytiPranesima(`✓ Dalyvių skaičius pakeistas: ${dalyviuTekstas(buvo)} → ${dalyviuTekstas(bus)}`, {
+    mygtukas: "Grąžinti",
+    veiksmas: () => {
+      registruotisRungtynems(rungtyniuId, buvo);
+      piestiPuslapi();
+      rodytiPranesima(`✓ Grąžinta: ${dalyviuTekstas(buvo)}`);
+    },
+    trukme: 6000,
+  });
 }
 
 function keistiKieki(pokytis) {

@@ -8,7 +8,7 @@ Prototipas sukurtas kaip grupinis darbas modulyje „Naudotojo sąsajos kūrimas
 
 ## Galimybės
 
-- Netoliese vykstančios ir suplanuotos rungtynės, filtrai pagal lygį, laiką, atstumą ir žymas
+- Netoliese vykstančios ir suplanuotos rungtynės, filtrai pagal lygį, dieną, dienos dalį, atstumą ir žymas
 - Prisijungimas prie rungtynių vienu paspaudimu, draugų pridėjimas („Aš + 1“, „Aš + 2“…)
 - Rungtynių kūrimas ir atšaukimas
 - Aikštelių žemėlapis ir sąrašas: danga, būklė, apšvietimas, užimtumas, įvertinimai
@@ -25,7 +25,7 @@ Prototipas sukurtas kaip grupinis darbas modulyje „Naudotojo sąsajos kūrimas
 
 ## Apie prototipą
 
-Tai tik naudotojo sąsajos prototipas, be serverio dalies. Aikštelės, žaidėjai ir rungtynės yra pavyzdiniai duomenys (`js/duomenys.js`), o naudotojo veiksmai išsaugomi naršyklėje (`localStorage`). Prisijungimas imituojamas. Atstumai skaičiuojami nuo profilyje arba pradžios ekrane pasirinkto rajono, o tikra GPS vieta naudojama mygtukui „Rasti mane“ ir žymėjimui „Esu aikštelėje“ (tam reikia HTTPS arba vietinio serverio).
+Tai tik naudotojo sąsajos prototipas, be serverio dalies. Aikštelės, žaidėjai ir rungtynės yra pavyzdiniai duomenys (`js/duomenys.js`), o naudotojo veiksmai išsaugomi naršyklėje (`localStorage`). Prisijungimas imituojamas. Atstumai skaičiuojami nuo profilyje arba pradžios ekrane pasirinkto rajono, o nustačius tikrą GPS vietą (mygtukas „Rasti mane“ arba „Naudoti mano vietą“) – nuo jos. GPS taip pat naudojama žymėjimui „Esu aikštelėje“ (tam reikia HTTPS arba vietinio serverio).
 
 ## Paleidimas
 

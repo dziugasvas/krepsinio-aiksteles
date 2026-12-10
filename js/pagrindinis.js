@@ -32,7 +32,8 @@ function piestiMiesta() {
               .join("")}
           </div>`
         : ""
-    }`;
+    }
+    ${atstumoSaltinisHtml()}`;
 }
 
 function keistiRajona(rajonas) {
@@ -155,6 +156,22 @@ function greitasPrisijungimas(ivykis, id) {
   }
 
   const r = gautiRungtynes(id);
+  const sutampa = manoSutampanciosRungtynes(r);
+  if (sutampa.length) {
+    const k = sutampa[0];
+    rodytiPranesima(`⚠ Tuo metu jau dalyvaujate: <strong>${k.aikstele.pavadinimas}</strong>, ${pirmaMaza(formatuotiLaika(k.pradzia))}–${pabaigosLaikas(k)}`, {
+      klaida: true,
+      mygtukas: "Vis tiek prisijungti",
+      veiksmas: () => atliktiGreitaPrisijungima(id),
+      trukme: 8000,
+    });
+    return;
+  }
+  atliktiGreitaPrisijungima(id);
+}
+
+function atliktiGreitaPrisijungima(id) {
+  const r = gautiRungtynes(id);
   registruotisRungtynems(id, 1);
   atnaujintiViska();
 
@@ -176,11 +193,18 @@ function pirmaMaza(tekstas) {
 const FILTRU_PARINKTYS = {
   lygis: { pavadinimas: "Lygis", reiksmes: { visi: "Visi", pradedantysis: "Pradedantysis", vidutinis: "Vidutinis", "aukštas": "Aukštas" } },
   laikas: { pavadinimas: "Laikas", reiksmes: { visi: "Bet kada", dabar: "Vyksta dabar", siandien: "Šiandien", rytoj: "Rytoj" } },
+  dienosDalis: {
+    pavadinimas: "Dienos dalis",
+    paaiskinimas: "Pagal rungtynių pradžią: ryte – iki 12 val., po pietų – 12–17 val., vakare – nuo 17 val.",
+    reiksmes: { visi: "Bet kuri", ryte: "Ryte", popiet: "Po pietų", vakare: "Vakare" },
+  },
   atstumas: { pavadinimas: "Atstumas", reiksmes: { visi: "Bet koks", 1: "Iki 1 km", 3: "Iki 3 km", 5: "Iki 5 km" } },
   zyma: { pavadinimas: "Kita", reiksmes: { visi: "Visos rungtynės", "Šeimoms": "Tik šeimoms" } },
 };
 
-let filtrai = Object.assign({ lygis: "visi", laikas: "visi", atstumas: "visi", zyma: "visi" }, gautiFiltrus());
+const NUMATYTI_FILTRAI = { lygis: "visi", laikas: "visi", dienosDalis: "visi", atstumas: "visi", zyma: "visi" };
+
+let filtrai = Object.assign({}, NUMATYTI_FILTRAI, gautiFiltrus());
 let juodrastis = null;
 
 function atitinkaFiltrus(r) {
@@ -189,12 +213,20 @@ function atitinkaFiltrus(r) {
   if (filtrai.zyma !== "visi" && !r.zymos.includes(filtrai.zyma)) return false;
   if (filtrai.laikas === "dabar" && !r.vyksta) return false;
   if (filtrai.laikas === "siandien" && !arSiandien(r.pradzia)) return false;
+  if (filtrai.dienosDalis !== "visi" && dienosDalis(r.pradzia) !== filtrai.dienosDalis) return false;
   if (filtrai.laikas === "rytoj") {
     const rytoj = new Date();
     rytoj.setDate(rytoj.getDate() + 1);
     if (r.pradzia.toDateString() !== rytoj.toDateString()) return false;
   }
   return true;
+}
+
+function dienosDalis(data) {
+  const val = data.getHours();
+  if (val < 12) return "ryte";
+  if (val < 17) return "popiet";
+  return "vakare";
 }
 
 function arYraFiltru() {
@@ -216,7 +248,9 @@ function piestiFiltruLanga() {
     <button class="uzdaryti-filtrus" onclick="uzdarytiFiltrus()">✕ Uždaryti</button></div>`;
 
   for (const [raktas, grupe] of Object.entries(FILTRU_PARINKTYS)) {
-    html += `<div class="filtru-grupe"><div class="filtru-grupes-pavadinimas">${grupe.pavadinimas}</div><div class="filtru-parinktys">`;
+    html += `<div class="filtru-grupe"><div class="filtru-grupes-pavadinimas">${grupe.pavadinimas}</div>`;
+    if (grupe.paaiskinimas) html += `<div class="filtru-paaiskinimas">${grupe.paaiskinimas}</div>`;
+    html += `<div class="filtru-parinktys">`;
     for (const [reiksme, tekstas] of Object.entries(grupe.reiksmes)) {
       const pasirinkta = String(juodrastis[raktas]) === String(reiksme);
       html += `<button class="filtro-parinktis ${pasirinkta ? "pasirinkta" : ""}" onclick="pasirinktiFiltra('${raktas}', '${reiksme}')">${tekstas}</button>`;
@@ -248,7 +282,7 @@ function pasirinktiFiltra(raktas, reiksme) {
 }
 
 function pasirinktiNumatytuosius() {
-  juodrastis = { lygis: "visi", laikas: "visi", atstumas: "visi", zyma: "visi" };
+  juodrastis = Object.assign({}, NUMATYTI_FILTRAI);
   piestiFiltruLanga();
 }
 
@@ -261,7 +295,7 @@ function pritaikytiFiltrus() {
 }
 
 function isvalytiFiltrus() {
-  filtrai = { lygis: "visi", laikas: "visi", atstumas: "visi", zyma: "visi" };
+  filtrai = Object.assign({}, NUMATYTI_FILTRAI);
   issaugotiFiltrus(filtrai);
   piestiAktyviusFiltrus();
   piestiRungtynes();

@@ -68,6 +68,27 @@ function nustatytiMiesta(miestas) {
 function nustatytiRajona(rajonas) {
   const d = skaitytiSaugykla();
   d.rajonas = rajonas;
+  delete d.gpsVieta;
+  rasytiSaugykla(d);
+}
+
+const GPS_GALIOJIMAS_MS = 2 * 60 * 60000;
+
+function gautiGpsVieta() {
+  const v = skaitytiSaugykla().gpsVieta;
+  if (!v || Date.now() - v.laikas > GPS_GALIOJIMAS_MS) return null;
+  return v;
+}
+
+function issaugotiGpsVieta(v) {
+  const d = skaitytiSaugykla();
+  d.gpsVieta = { lat: v.lat, lng: v.lng, laikas: Date.now() };
+  rasytiSaugykla(d);
+}
+
+function pamirstiGpsVieta() {
+  const d = skaitytiSaugykla();
+  delete d.gpsVieta;
   rasytiSaugykla(d);
 }
 

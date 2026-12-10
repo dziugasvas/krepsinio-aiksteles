@@ -3,7 +3,7 @@ piestiVirsu("Aikštelės");
 
 const vieta = RAJONAI[gautiRajona()];
 
-const zemelapis = L.map("zemelapis", { zoomControl: false }).setView([vieta.lat, vieta.lng], 13);
+const zemelapis = L.map("zemelapis", { zoomControl: false }).setView([(gautiGpsVieta() || vieta).lat, (gautiGpsVieta() || vieta).lng], 13);
 
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -12,7 +12,9 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 
 L.control.zoom({ position: "topright" }).addTo(zemelapis);
 
-const manoZymeklis = L.marker([vieta.lat, vieta.lng], {
+const pradineVieta = gautiGpsVieta() || vieta;
+
+const manoZymeklis = L.marker([pradineVieta.lat, pradineVieta.lng], {
   icon: L.divIcon({ className: "", html: '<div class="mano-vieta"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }),
 })
   .addTo(zemelapis)
@@ -45,7 +47,10 @@ function rastiMane() {
       rodytiPranesima(`Nepavyko nustatyti jūsų vietos – rodomas jūsų rajonas (${vieta.pavadinimas}).`, { klaida: true });
       return;
     }
+    issaugotiGpsVieta(v);
     manoZymeklis.setLatLng([v.lat, v.lng]);
+    atnaujintiAtstumus();
+    rodytiPranesima("✓ Rasta jūsų vieta – atstumai perskaičiuoti nuo jos");
     if (tikslumoRatas) tikslumoRatas.remove();
     tikslumoRatas = L.circle([v.lat, v.lng], {
       radius: v.tikslumas,
@@ -58,6 +63,23 @@ function rastiMane() {
     mygtukas.classList.add("aktyvus");
     zemelapis.flyTo([v.lat, v.lng], 16, { duration: 0.8 });
   });
+}
+
+let pasirinktaAikstele = null;
+
+function atnaujintiAtstumus() {
+  if (!document.getElementById("aiksteliu-sarasas").hidden) piestiAiksteliuSarasa();
+  if (pasirinktaAikstele && document.getElementById("aiksteles-kortele").innerHTML) piestiAiksteleskortele(gautiAikstele(pasirinktaAikstele));
+}
+
+function atnaujintiViska() {
+  const nuo = atstumoPradzia();
+  manoZymeklis.setLatLng([nuo.lat, nuo.lng]);
+  if (!gautiGpsVieta() && tikslumoRatas) {
+    tikslumoRatas.remove();
+    tikslumoRatas = null;
+  }
+  atnaujintiAtstumus();
 }
 
 zemelapis.on("dragstart", () => {
@@ -90,6 +112,7 @@ function pasirinktiAikstele(id) {
     el.classList.toggle("pasirinktas", el.dataset.id === id);
   });
   const aikstele = gautiAikstele(id);
+  pasirinktaAikstele = id;
 
   const taskas = zemelapis.latLngToContainerPoint([aikstele.lat, aikstele.lng]);
   const tikslas = L.point(zemelapis.getSize().x / 2, zemelapis.getSize().y * 0.25);
@@ -131,7 +154,9 @@ function piestiAiksteleskortele(a) {
         <h2>${a.pavadinimas}</h2>
         <button class="uzdaryti" onclick="uzdarytiKortele()" aria-label="Uždaryti">✕ Uždaryti</button>
       </div>
-      <div class="atstumo-eilute">${ik("vieta")}${formatuotiAtstuma(km)} · ${laikasPesciomis(km)}</div>
+      <div class="atstumo-eilute">${ik("vieta")}${formatuotiAtstuma(km)} · ${laikasPesciomis(km)}${
+        gautiGpsVieta() ? "" : ` <span class="blankus">(apytiksliai, nuo rajono: ${rajonoPavadinimas(gautiRajona())})</span>`
+      }</div>
       <div class="uzimtumas ${zaidejuAiksteleje(a) === 0 ? "laisva" : ""}">${ik("zmones")}${uzimtumoTekstas(a)}</div>
       <div>
         <span class="zyma">★ ${vidurkioTekstas(aiksteleVidurkis(a).vidurkis)} · #${aiksteleVieta(a)} mieste</span>
@@ -201,6 +226,7 @@ function piestiAiksteliuSarasa() {
       <span class="etikete">Kita</span>
       ${filtroMygtukas("Tik apšviestos", f.apsviesta, "aiksteliuFiltrai.apsviesta = !aiksteliuFiltrai.apsviesta")}
     </div>
+    ${atstumoSaltinisHtml()}
     <p class="blankus" style="margin-bottom: 8px">${MIESTAI[dabartinisMiestas()].pavadinimas} · rasta aikštelių: ${aiksteles.length}</p>`;
 
   if (aiksteles.length === 0) {

@@ -103,21 +103,3 @@
   gap: 10px;
 }
 
-.ispejimas {
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  border-radius: 16px;
-  background: #fff6e5;
-  border: 1px solid #ffd98a;
-  font-size: 14px;
-}
-
-.ispejimas strong {
-  color: #8a5a00;
-}
-
-.ispejimas a {
-  font-weight: 700;
-}

@@ -138,15 +138,29 @@ function piestiForma(klaida = "") {
 }
 
 function persidengimoIspejimas() {
+  let html = "";
   const kitos = persidengiancios();
-  if (kitos.length === 0) return "";
-  const r = kitos[0];
-  return `
+  if (kitos.length > 0) {
+    const r = kitos[0];
+    html += `
     <div class="ispejimas" role="alert">
       <strong>Šioje aikštelėje tuo metu jau yra rungtynės</strong>
       <span>${rungtyniuLaikas(r).replace("● ", "")} · ${LYGIAI[r.lygis]} · ${r.laisvu > 0 ? `trūksta ${r.laisvu}` : "pilna"}</span>
       <a href="rungtynes.html?id=${r.id}">Peržiūrėti ir prisijungti ›</a>
     </div>`;
+  }
+  const naujos = { id: "naujos", pradzia: pradziosData(), trukmeMin: forma.trukme };
+  const manoKitos = manoSutampanciosRungtynes(naujos).filter((k) => !kitos.some((r) => r.id === k.id));
+  if (manoKitos.length > 0) {
+    const k = manoKitos[0];
+    html += `
+    <div class="ispejimas" role="alert">
+      <strong>Tuo metu jau dalyvaujate kitose rungtynėse</strong>
+      <span>${k.aikstele.pavadinimas} · ${formatuotiLaika(k.pradzia)}–${pabaigosLaikas(k)}</span>
+      <a href="rungtynes.html?id=${k.id}">Peržiūrėti tas rungtynes ›</a>
+    </div>`;
+  }
+  return html;
 }
 
 function parinktis(tekstas, pasirinkta, veiksmas) {

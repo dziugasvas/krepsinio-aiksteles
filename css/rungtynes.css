@@ -251,3 +251,17 @@
   color: var(--tekstas-blankus);
   text-align: center;
 }
+
+.kiekio-keitimo-mygtukai {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+
+.veiksmai .ispejimas {
+  margin-bottom: 10px;
+}
+
+.liko-laiko {
+  color: var(--oranzine);
+}

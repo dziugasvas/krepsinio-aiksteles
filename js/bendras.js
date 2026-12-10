@@ -205,7 +205,7 @@ function miniatiuraHtml(aikstele, klase = "miniatiura") {
 
 function rungtyniuKorteleHtml(r, mygtukas = "") {
   const org = r.organizatorius === "jus" ? `${r.organizatoriusVardas} (jūs)` : gautiZaideja(r.organizatorius).vardas;
-  const laikas = r.vyksta ? "Vyksta dabar" : r.pradziaPoMin > 0 && r.pradziaPoMin < 60 ? `Po ${r.pradziaPoMin} min.` : formatuotiLaika(r.pradzia).replace(" ", " · ");
+  const laikas = r.vyksta ? `Vyksta · ${likoLaikoTekstas(r)}` : r.pradziaPoMin > 0 && r.pradziaPoMin < 60 ? `Po ${r.pradziaPoMin} min.` : formatuotiLaika(r.pradzia).replace(" ", " · ");
   return `
     <a class="kortele rungtyniu-kortele" href="rungtynes.html?id=${r.id}">
       <div class="kortele-virsus">
@@ -335,7 +335,40 @@ function dabartinisMiestas() {
   return RAJONAI[gautiRajona()].miestas;
 }
 
-function atstumasKm(aikstele, nuo = RAJONAI[gautiRajona()]) {
+function atstumoPradzia() {
+  return gautiGpsVieta() || RAJONAI[gautiRajona()];
+}
+
+function atstumoSaltinisHtml() {
+  if (gautiGpsVieta()) {
+    return `<p class="atstumo-saltinis">${ik("vieta")}<span>Atstumai skaičiuojami nuo <strong>jūsų vietos (GPS)</strong>.
+      <button type="button" class="nuorodos-mygtukas" onclick="naudotiRajona()">Naudoti rajoną</button></span></p>`;
+  }
+  return `<p class="atstumo-saltinis">${ik("vieta")}<span>Atstumai apytiksliai, skaičiuojami nuo rajono: <strong>${rajonoPavadinimas(gautiRajona())}</strong>.
+    <button type="button" class="nuorodos-mygtukas" onclick="naudotiTiksliaVieta()">Naudoti mano vietą</button></span></p>`;
+}
+
+function naudotiTiksliaVieta(poNustatymo) {
+  rodytiPranesima("Nustatoma jūsų vieta…", { trukme: 10000 });
+  nustatytiVieta().then((v) => {
+    if (!v) {
+      rodytiPranesima("Nepavyko nustatyti vietos – atstumai skaičiuojami nuo pasirinkto rajono.", { klaida: true });
+      return;
+    }
+    issaugotiGpsVieta(v);
+    rodytiPranesima("✓ Atstumai perskaičiuoti nuo jūsų vietos");
+    if (poNustatymo) poNustatymo(v);
+    else if (typeof atnaujintiViska === "function") atnaujintiViska();
+  });
+}
+
+function naudotiRajona() {
+  pamirstiGpsVieta();
+  rodytiPranesima(`Atstumai skaičiuojami nuo: ${rajonoPavadinimas(gautiRajona())}`);
+  if (typeof atnaujintiViska === "function") atnaujintiViska();
+}
+
+function atstumasKm(aikstele, nuo = atstumoPradzia()) {
   const vieta = nuo;
   const R = 6371;
   const dLat = ((aikstele.lat - vieta.lat) * Math.PI) / 180;
@@ -424,8 +457,37 @@ function formatuotiLaika(data) {
   return `${data.getMonth() + 1}-${data.getDate()} ${hh}:${mm}`;
 }
 
+function likoLaikoTekstas(r) {
+  const liko = Math.max(1, r.pradziaPoMin + r.trukmeMin);
+  if (liko < 60) return `liko ~${liko} min.`;
+  const val = Math.floor(liko / 60);
+  const min = Math.round((liko % 60) / 5) * 5;
+  return min ? `liko ~${val} val. ${min} min.` : `liko ~${val} val.`;
+}
+
+function pirmaDidzioji(tekstas) {
+  return tekstas.charAt(0).toUpperCase() + tekstas.slice(1);
+}
+
+function pabaigosLaikas(r) {
+  const pabaiga = new Date(r.pradzia.getTime() + r.trukmeMin * 60000);
+  return `${String(pabaiga.getHours()).padStart(2, "0")}:${String(pabaiga.getMinutes()).padStart(2, "0")}`;
+}
+
+function arSutampaLaikas(a, b) {
+  const aPradzia = a.pradzia.getTime();
+  const bPradzia = b.pradzia.getTime();
+  return aPradzia < bPradzia + b.trukmeMin * 60000 && bPradzia < aPradzia + a.trukmeMin * 60000;
+}
+
+function manoSutampanciosRungtynes(r) {
+  return visosRungtynes().filter(
+    (k) => k.id !== r.id && (k.manoKiekis > 0 || k.organizatorius === "jus") && arSutampaLaikas(k, r)
+  );
+}
+
 function rungtyniuLaikas(r) {
-  if (r.vyksta) return "● Vyksta dabar";
+  if (r.vyksta) return `● Vyksta · ${likoLaikoTekstas(r)}`;
   if (r.pradziaPoMin > 0 && r.pradziaPoMin < 60) return `Po ${r.pradziaPoMin} min.`;
   return formatuotiLaika(r.pradzia);
 }
